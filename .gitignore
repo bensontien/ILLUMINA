@@ -1,0 +1,16 @@
+.venv/
+.vscode/
+__pycache__/
+*.pyc
+# LaTeX 產生的暫存檔
+*.aux
+*.log
+*.out
+*.toc
+*.pdf
+# 專案產出的 build 資料夾
+build/
+.env
+# 模擬器
+riscv-isa-sim/
+riscv-pk/

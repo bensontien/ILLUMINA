@@ -1,0 +1,9 @@
+Result Check: C[0][0] = 600.000000
+D$ Bytes Read:            649684923
+D$ Bytes Written:         220393208
+D$ Read Accesses:         81231533
+D$ Write Accesses:        27551228
+D$ Read Misses:           27501306
+D$ Write Misses:          43488
+D$ Writebacks:            331977
+D$ Miss Rate:             25.321%
