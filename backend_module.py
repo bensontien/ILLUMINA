@@ -36,7 +36,14 @@ class RVVCompilerBackend:
             "builtin.module("
                 "empty-tensor-to-alloc-tensor,"
                 "one-shot-bufferize{bufferize-function-boundaries=1},"
-                "func.func(convert-linalg-to-loops),"
+                # 1. 先將具名的 matmul 轉為 generic 形式
+                "func.func(linalg-generalize-named-ops),"
+                # 2. 關鍵：轉為 Affine 迴圈而非一般的 SCF 迴圈
+                "func.func(convert-linalg-to-affine-loops),"
+                # 3. 執行 Affine Tiling (這步會大幅改善 Cache Miss)
+                "func.func(affine-loop-tile{tile-size=32}),"
+                # 4. 降級：從 Affine 回到標準控制流
+                "func.func(lower-affine),"
                 "convert-scf-to-cf,"
                 "convert-vector-to-llvm,"
                 "finalize-memref-to-llvm,"
