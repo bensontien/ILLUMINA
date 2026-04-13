@@ -86,9 +86,8 @@ class LLMClient:
                 )
                 return resp.choices[0].message.content
 
-            # --- 5. Ollama (Local Server) 【新增區塊】 ---
+            # --- 5. Ollama (Local Server) ---
             elif self.provider == "ollama":
-                # Ollama 內建相容 OpenAI API，不需 API Key
                 client = OpenAI(
                     api_key="ollama", 
                     base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
@@ -117,7 +116,7 @@ class LLMClient:
                     ],
                     temperature=temperature,
                     extra_headers={
-                        "HTTP-Referer": "http://localhost:3000", # 隨便填
+                        "HTTP-Referer": "http://localhost:3000",
                         "X-Title": "ILLUMINA Compiler Project",
                     }
                 )
