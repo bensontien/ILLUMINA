@@ -17,14 +17,19 @@ TEST_DIR="Test/self/${LAB_NAME}_${TIMESTAMP}"
 mkdir -p "$TEST_DIR"
 echo "📂 建立測試評估目錄: $TEST_DIR"
 
-# --- 自動偵測工具路徑 (相容本地與 Docker) ---
+# --- 自動偵測工具路徑  ---
 CC=${CC:-"riscv64-linux-gnu-gcc"}
+
+# 檢查 Spike 模擬器是否存在
+if ! command -v spike &> /dev/null; then
+    echo "❌ 錯誤: 找不到 Spike 模擬器！請確保本地環境已安裝 Spike。"
+    exit 1
+fi
 
 # 搜尋 PK 路徑
 if [ -z "${PK_PATH:-}" ]; then
     # 按照優先順序搜尋可能的 PK 路徑
     PK_SEARCH_PATHS=(
-        "/usr/local/riscv-pk/riscv64-linux-gnu/bin/pk"          # Docker 內部路徑
         "/usr/local/riscv64-linux-gnu/riscv64-linux-gnu/bin/pk" # 你的本地路徑
         "/usr/local/bin/pk"
         "/usr/bin/pk"

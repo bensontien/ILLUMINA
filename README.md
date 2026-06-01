@@ -9,11 +9,18 @@
 
 ## 🚀 Quick Start (Dockerized)
 
-The easiest way to experience ILLUMINA is through Docker. This environment comes pre-packaged with **LLVM 17**, **MLIR**, **RISC-V GCC**, and the **Spike ISA Simulator**.
+The easiest way to experience ILLUMINA is through Docker. This environment comes pre-packaged with **LLVM 18**, **MLIR**, and the **RISC-V GCC** toolchain. 
+
+> [!IMPORTANT]
+> **Performance Evaluation (Spike Simulator)** must be run on your **local host machine** to ensure consistent architectural results. Please follow the instructions in the [Prerequisites](#1-prerequisites) section.
 
 ### 1. Prerequisites
 - [Docker](https://docs.docker.com/get-docker/) & [Docker Compose](https://docs.docker.com/compose/install/)
 - An API Key from an LLM provider (Anthropic, OpenAI, or OpenRouter)
+- **Local Host Simulation Tools**:
+  - [Spike ISA Simulator](https://github.com/riscv-software-src/riscv-isa-sim)
+  - [RISC-V Proxy Kernel (pk)](https://github.com/riscv-software-src/riscv-pk)
+  - *Note: Ensure `spike` and `pk` are in your `$PATH`.*
 
 ### 2. Configuration
 Copy the template file to create your own \`.env\` and fill in your API keys:
@@ -29,15 +36,22 @@ ANTHROPIC_API_KEY=your_api_key_here
 \`\`\`
 
 ### 3. Build and Run
+
+#### Step A: Code Generation (via Docker)
+Run the compilation pipeline to transform your scalar C code into optimized RVV assembly:
 ```bash
-# Build the research environment (takes ~5-10 mins)
+# Build the research environment
 docker-compose build
 
 # Run the compilation pipeline on matmul
 docker-compose run illumina python3 main.py Test/self/matmul_stress.c
+```
 
-# Run the Spike simulator to evaluate cache performance
-docker-compose run illumina ./run_eval.sh matmul_stress
+#### Step B: Performance Evaluation (Local Host)
+Run the evaluation script locally to measure cache performance using the Spike simulator:
+```bash
+# Run the evaluation script locally
+./run_eval.sh matmul_stress
 ```
 
 ---
@@ -57,7 +71,7 @@ ILLUMINA operates in four distinct stages to transform standard C into optimized
 
 ## 📊 Performance Evaluation
 
-ILLUMINA includes a built-in evaluation suite that uses the **Spike ISA Simulator** to measure architectural metrics:
+ILLUMINA includes a built-in evaluation suite that uses the **Spike ISA Simulator** on your local machine to measure architectural metrics:
 - **L1 Data Cache Miss Rate**
 - **Read/Write Accesses**
 - **ABI Compliance Verification**
@@ -68,10 +82,10 @@ Results are automatically summarized in `Test/self/<experiment_name>_<timestamp>
 
 ## 🛠️ Manual Installation (Development Mode)
 
-If you wish to run ILLUMINA natively:
+If you wish to run ILLUMINA natively without Docker:
 
 1. **System Requirements**: 
-   - LLVM/MLIR 17+
+   - LLVM/MLIR 18+
    - `riscv64-linux-gnu-gcc` toolchain
    - Spike Simulator (with `pk` support)
 2. **Python Environment**:
@@ -83,7 +97,7 @@ If you wish to run ILLUMINA natively:
 ---
 
 ## 📂 Project Roadmap
-- [x] Dockerization of full toolchain (LLVM 17 + Spike).
+- [x] Dockerization of core toolchain (LLVM 18 + MLIR).
 - [x] Support for Matrix Multiplication (GEMM) kernels.
 - [ ] Integration of TPP (Tensor Processing Primitives) for higher performance.
 - [ ] Support for Convolutional (Conv2D) lifting.
