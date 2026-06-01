@@ -16,16 +16,17 @@ The easiest way to experience ILLUMINA is through Docker. This environment comes
 - An API Key from an LLM provider (Anthropic, OpenAI, or OpenRouter)
 
 ### 2. Configuration
-Create a `.env` file in the root directory to store your credentials:
-```ini
+Copy the template file to create your own \`.env\` and fill in your API keys:
+\`\`\`bash
+cp .env.example .env
+\`\`\`
+
+Example configuration in \`.env\`:
+\`\`\`ini
 # Supported: claude, gemini, grok, vllm, openrouter
 TARGET_PROVIDER=claude
 ANTHROPIC_API_KEY=your_api_key_here
-
-# For OpenRouter
-# TARGET_PROVIDER=openrouter
-# OPENROUTER_API_KEY=your_api_key_here
-```
+\`\`\`
 
 ### 3. Build and Run
 ```bash
