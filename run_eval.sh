@@ -17,14 +17,39 @@ TEST_DIR="Test/self/${LAB_NAME}_${TIMESTAMP}"
 mkdir -p "$TEST_DIR"
 echo "📂 建立測試評估目錄: $TEST_DIR"
 
-# 優先從環境變數讀取，否則使用預設值 (相容 Docker)
+# --- 自動偵測工具路徑 (相容本地與 Docker) ---
 CC=${CC:-"riscv64-linux-gnu-gcc"}
-PK_PATH=${PK_PATH:-"/usr/local/riscv-pk/riscv64-linux-gnu/bin/pk"}
 
-if [ ! -f "$PK_PATH" ]; then
-    echo "⚠️ 警告: 找不到 PK 於 $PK_PATH，嘗試使用預設搜尋路徑..."
-    PK_PATH=$(which pk 2>/dev/null || echo "/usr/local/riscv64-linux-gnu/bin/pk")
+# 搜尋 PK 路徑
+if [ -z "${PK_PATH:-}" ]; then
+    # 按照優先順序搜尋可能的 PK 路徑
+    PK_SEARCH_PATHS=(
+        "/usr/local/riscv-pk/riscv64-linux-gnu/bin/pk"          # Docker 內部路徑
+        "/usr/local/riscv64-linux-gnu/riscv64-linux-gnu/bin/pk" # 你的本地路徑
+        "/usr/local/bin/pk"
+        "/usr/bin/pk"
+    )
+
+    PK_PATH=""
+    for path in "${PK_SEARCH_PATHS[@]}"; do
+        if [ -f "$path" ]; then
+            PK_PATH="$path"
+            break
+        fi
+    done
+
+    # 如果還是找不到，嘗試使用 which
+    if [ -z "$PK_PATH" ]; then
+        PK_PATH=$(which pk 2>/dev/null || echo "")
+    fi
 fi
+
+if [ -z "$PK_PATH" ] || [ ! -f "$PK_PATH" ]; then
+    echo "❌ 錯誤: 找不到 Proxy Kernel (pk)！請手動設定 PK_PATH 環境變數。"
+    exit 1
+fi
+
+echo "📍 使用 PK 路徑: $PK_PATH"
 DCACHE_CFG="256:1:64"  # 16KB L1 Data Cache
 
 # --- 【關鍵修正】：從 build/${LAB_NAME}/ 下抓取對應檔案 ---
@@ -76,10 +101,10 @@ LOG_BASE="$TEST_DIR/result_baseline.txt"
 LOG_ILLUMINA="$TEST_DIR/result_illumina.txt"
 
 echo "   -> 執行 Baseline..."
-spike --isa=rv64gcv --dc=$DCACHE_CFG $PK_PATH "$TARGET_BASE" > "$LOG_BASE" 2>&1 || echo "⚠️ Spike Baseline 結束時有錯誤 (可忽略)"
+spike --isa=rv64gcv --dc=$DCACHE_CFG "$PK_PATH" "$TARGET_BASE" > "$LOG_BASE" 2>&1 || echo "⚠️ Spike Baseline 結束時有錯誤 (可忽略)"
 
 echo "   -> 執行 ILLUMINA 框架版本..."
-spike --isa=rv64gcv --dc=$DCACHE_CFG $PK_PATH "$TARGET_ILLUMINA" > "$LOG_ILLUMINA" 2>&1 || echo "⚠️ Spike ILLUMINA 結束時有錯誤 (可忽略)"
+spike --isa=rv64gcv --dc=$DCACHE_CFG "$PK_PATH" "$TARGET_ILLUMINA" > "$LOG_ILLUMINA" 2>&1 || echo "⚠️ Spike ILLUMINA 結束時有錯誤 (可忽略)"
 
 # ==========================================
 # 5. 數據萃取與報表生成

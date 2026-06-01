@@ -23,19 +23,19 @@ RUN apt-get update && apt-get install -y \
     software-properties-common \
     && rm -rf /var/lib/apt/lists/*
 
-# 2. Install LLVM/MLIR (Upgrading to LLVM 17 for modern MLIR features)
+# 2. Install LLVM/MLIR (Using LLVM 18 to match host environment)
 RUN wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | apt-key add - && \
-    add-apt-repository "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-17 main" && \
+    add-apt-repository "deb http://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" && \
     apt-get update && apt-get install -y \
-    llvm-17 \
-    llvm-17-dev \
-    llvm-17-tools \
-    mlir-17-tools \
-    libmlir-17-dev \
-    lld-17 \
-    && ln -s /usr/bin/mlir-opt-17 /usr/bin/mlir-opt && \
-    ln -s /usr/bin/mlir-translate-17 /usr/bin/mlir-translate && \
-    ln -s /usr/bin/llc-17 /usr/bin/llc
+    llvm-18 \
+    llvm-18-dev \
+    llvm-18-tools \
+    mlir-18-tools \
+    libmlir-18-dev \
+    lld-18 \
+    && ln -s /usr/bin/mlir-opt-18 /usr/bin/mlir-opt && \
+    ln -s /usr/bin/mlir-translate-18 /usr/bin/mlir-translate && \
+    ln -s /usr/bin/llc-18 /usr/bin/llc
 
 # 3. Build and Install Spike Simulator (riscv-isa-sim)
 RUN git clone https://github.com/riscv-software-src/riscv-isa-sim.git /tmp/spike && \

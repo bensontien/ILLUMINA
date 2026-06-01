@@ -32,10 +32,11 @@ class RVVCompilerBackend:
         if not shutil.which("mlir-opt"):
             raise RuntimeError("mlir-opt not found in system!")
 
+        # Optimized for LLVM 18+ (allow-return-allocs is default)
         pipeline = (
             "builtin.module("
                 "empty-tensor-to-alloc-tensor,"
-                "one-shot-bufferize{bufferize-function-boundaries=1 allow-return-allocs=1},"
+                "one-shot-bufferize{bufferize-function-boundaries=1},"
                 # 1. 先將具名的 matmul 轉為 generic 形式
                 "func.func(linalg-generalize-named-ops),"
                 # 2. 關鍵：轉為 Affine 迴圈而非一般的 SCF 迴圈
