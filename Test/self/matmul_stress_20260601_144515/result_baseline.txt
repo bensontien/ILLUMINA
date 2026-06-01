@@ -1,0 +1,9 @@
+Result checksum: 45678.855469, 35229792.000000
+D$ Bytes Read:            1075666193
+D$ Bytes Written:         7236875
+D$ Read Accesses:         268697516
+D$ Write Accesses:        1300621
+D$ Read Misses:           134315261
+D$ Write Misses:          258716
+D$ Writebacks:            261270
+D$ Miss Rate:             49.843%
