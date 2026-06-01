@@ -16,58 +16,68 @@ The ILLUMINA pipeline is composed of four primary modules:
 
 | Stage | Module | Functionality | Artifacts |
 | :--- | :--- | :--- | :--- |
-| 1 | **AnalysisModule** | Extracts semantics from scalar C to produce RVV-DSL. | \`.dsl\` |
-| 2 | **IRTranslationModule** | Parses DSL into Tensor MLIR and generates the ABI contract. | \`.mlir\`, \`_abi.txt\` |
-| 3 | **RVVCompilerBackend** | Lowers MLIR to LLVM Dialect and compiles to native machine code. | \`.s\`, \`.o\` |
-| 4 | **RefactorModule** | Re-injects optimized kernels into the original host C code. | \`_rvv.c\` |
+| 1 | **AnalysisModule** | Extracts semantics from scalar C to produce RVV-DSL. | `.dsl` |
+| 2 | **IRTranslationModule** | Parses DSL into Tensor MLIR and generates the ABI contract. | `.mlir`, `_abi.txt` |
+| 3 | **RVVCompilerBackend** | Lowers MLIR to LLVM Dialect and compiles to native machine code. | `.s`, `.o` |
+| 4 | **RefactorModule** | Re-injects optimized kernels into the original host C code. | `_rvv.c` |
 
 ## Installation and Setup
 
-### Prerequisites
+### Option 1: Using Docker (Recommended)
+The easiest way to run ILLUMINA is via Docker, which comes pre-configured with all RISC-V toolchains and simulators.
+
+1. **Prerequisites**: Install [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/).
+2. **Setup Environment**: Create a `.env` file in the root directory:
+   ```ini
+   TARGET_PROVIDER=claude
+   ANTHROPIC_API_KEY=your_api_key_here
+   ```
+3. **Build and Run**:
+   ```bash
+   docker-compose build
+   docker-compose run illumina python3 main.py Test/self/matmul_stress.c
+   ```
+
+### Option 2: Local Installation
+If you prefer to install dependencies manually:
+
+#### Prerequisites
 - **Python**: version 3.8 or higher.
-- **Toolchain**: LLVM/MLIR with RISC-V support, \`riscv64-linux-gnu-gcc\`.
+- **Toolchain**: LLVM/MLIR with RISC-V support, `riscv64-linux-gnu-gcc`.
 - **Simulator**: Spike RISC-V ISA Simulator.
 - **Proxy Kernel**: RISC-V Proxy Kernel (pk).
 
-### Python Dependencies
+#### Python Dependencies
 Install the required packages using pip:
-\`\`\`bash
-pip install numpy python-dotenv anthropic google-genai openai
-\`\`\`
-
-### Environment Configuration
-Create a \`.env\` file in the project root with the following variables:
-\`\`\`ini
-TARGET_PROVIDER=claude
-ANTHROPIC_API_KEY=your_api_key_here
-# Supported providers: claude, gemini, grok, vllm
-\`\`\`
+```bash
+pip install -r requirements.txt
+```
 
 ## Usage
 
 ### Compilation Pipeline
 To optimize a C source file through the full ILLUMINA pipeline:
-\`\`\`bash
+```bash
 python main.py path/to/input.c -o ./build
-\`\`\`
-All intermediate artifacts and the final refactored source code will be stored in the designated subdirectory within \`build/\`.
+```
+All intermediate artifacts and the final refactored source code will be stored in the designated subdirectory within `build/`.
 
 ### Performance Evaluation
 Analyze the L1 Data Cache performance of the generated kernels using the Spike simulator:
-\`\`\`bash
+```bash
 ./run_eval.sh <experiment_name>
-\`\`\`
-Evaluation reports are generated at \`Test/self/<experiment_name>_<timestamp>/summary.txt\`.
+```
+Evaluation reports are generated at `Test/self/<experiment_name>_<timestamp>/summary.txt`.
 
 ## Project Structure
 
-- \`main.py\`: Main entry point for the compilation pipeline.
-- \`dsl_parser.py\`: Parser for RVV-DSL and generator for Tensor MLIR.
-- \`analysis_module.py\`: LLM-driven semantic lifting logic.
-- \`backend_module.py\`: LLVM/MLIR-based compiler backend.
-- \`refactor_module.py\`: Host code refactoring and kernel injection engine.
-- \`doc/rvv_dsl.md\`: Technical specification for the RVV-DSL language.
-- \`run_eval.sh\`: Automation script for performance analysis and Spike simulation.
+- `main.py`: Main entry point for the compilation pipeline.
+- `dsl_parser.py`: Parser for RVV-DSL and generator for Tensor MLIR.
+- `analysis_module.py`: LLM-driven semantic lifting logic.
+- `backend_module.py`: LLVM/MLIR-based compiler backend.
+- `refactor_module.py`: Host code refactoring and kernel injection engine.
+- `doc/rvv_dsl.md`: Technical specification for the RVV-DSL language.
+- `run_eval.sh`: Automation script for performance analysis and Spike simulation.
 
 ## License
 This project is licensed under the MIT License.

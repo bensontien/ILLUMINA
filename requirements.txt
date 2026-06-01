@@ -1,0 +1,7 @@
+--extra-index-url https://gitlab.inria.fr/api/v4/projects/57869/packages/pypi/simple
+numpy
+python-dotenv
+anthropic
+google-genai
+openai
+mlir-python-bindings

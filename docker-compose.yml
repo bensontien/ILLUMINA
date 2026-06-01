@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  illumina:
+    build: .
+    image: illumina-rvv:latest
+    container_name: illumina_container
+    volumes:
+      - ./.env:/app/.env
+      - ./build:/app/build
+      - ./Test:/app/Test
+    # This allows users to pass their API keys via .env file or host environment
+    env_file:
+      - .env
+    stdin_open: true
+    tty: true

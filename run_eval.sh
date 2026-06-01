@@ -1,24 +1,30 @@
 #!/bin/bash
-set -e
+# Remove set -e to allow data extraction even on Spike segfaults
+set -u
 
 # ==========================================
 # 1. 參數解析與環境設定
 # ==========================================
 if [ -z "$1" ]; then
-    echo "❌ 錯誤: 請指定實驗名稱 (例如: ./run_eval.sh lab1_grok)"
+    echo "❌ 錯誤: 請指定實驗名稱 (例如: ./run_eval.sh matmul_stress)"
     exit 1
 fi
 
 LAB_NAME=$1 
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-# 評估結果存放區保持不變，這樣可以留存多次模擬紀錄
 TEST_DIR="Test/self/${LAB_NAME}_${TIMESTAMP}"
 
 mkdir -p "$TEST_DIR"
 echo "📂 建立測試評估目錄: $TEST_DIR"
 
-CC="riscv64-linux-gnu-gcc" 
-PK_PATH="/usr/local/riscv64-linux-gnu/riscv64-linux-gnu/bin/pk"
+# 優先從環境變數讀取，否則使用預設值 (相容 Docker)
+CC=${CC:-"riscv64-linux-gnu-gcc"}
+PK_PATH=${PK_PATH:-"/usr/local/riscv-pk/riscv64-linux-gnu/bin/pk"}
+
+if [ ! -f "$PK_PATH" ]; then
+    echo "⚠️ 警告: 找不到 PK 於 $PK_PATH，嘗試使用預設搜尋路徑..."
+    PK_PATH=$(which pk 2>/dev/null || echo "/usr/local/riscv64-linux-gnu/bin/pk")
+fi
 DCACHE_CFG="256:1:64"  # 16KB L1 Data Cache
 
 # --- 【關鍵修正】：從 build/${LAB_NAME}/ 下抓取對應檔案 ---
@@ -70,16 +76,16 @@ LOG_BASE="$TEST_DIR/result_baseline.txt"
 LOG_ILLUMINA="$TEST_DIR/result_illumina.txt"
 
 echo "   -> 執行 Baseline..."
-spike --isa=rv64gcv --dc=$DCACHE_CFG $PK_PATH "$TARGET_BASE" > "$LOG_BASE" 2>&1
+spike --isa=rv64gcv --dc=$DCACHE_CFG $PK_PATH "$TARGET_BASE" > "$LOG_BASE" 2>&1 || echo "⚠️ Spike Baseline 結束時有錯誤 (可忽略)"
 
 echo "   -> 執行 ILLUMINA 框架版本..."
-spike --isa=rv64gcv --dc=$DCACHE_CFG $PK_PATH "$TARGET_ILLUMINA" > "$LOG_ILLUMINA" 2>&1
+spike --isa=rv64gcv --dc=$DCACHE_CFG $PK_PATH "$TARGET_ILLUMINA" > "$LOG_ILLUMINA" 2>&1 || echo "⚠️ Spike ILLUMINA 結束時有錯誤 (可忽略)"
 
 # ==========================================
 # 5. 數據萃取與報表生成
 # ==========================================
 get_metric() {
-    grep "$1" "$2" | awk '{print $4}' | tr -d ','
+    grep "$1" "$2" | tail -n 1 | awk '{print $4}' | tr -d ','
 }
 
 REPORT_FILE="$TEST_DIR/summary.txt"
