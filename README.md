@@ -1,113 +1,73 @@
-# ILLUMINA:
+# ILLUMINA: An Automated Co-Compilation Framework for RISC-V Vector Extensions (RVV)
 
-ILLUMINA 是一個專為 RISC-V 向量擴展指令集 (RVV) 設計的實驗性編譯框架。本專案透過大語言模型 (LLM) 進行 C 語言的語意萃取，將運算密集區塊提昇為符合領域特定語言 (RVV-DSL) 規範的中介碼，接著透過 MLIR 基礎架構進行型別推導與後端降級，最終生成 RVV 組合語言並自動重構宿主 (Host) C 程式碼。
+ILLUMINA is an experimental compilation framework designed to automate the translation of standard C code into high-performance RISC-V Vector (RVV) instructions. By leveraging Large Language Models (LLMs) and the MLIR infrastructure, the framework identifies compute-intensive kernels and optimizes them through a semantic lifting and lowering pipeline.
 
-## 系統架構 (Core Modules)
+## Core Concepts
 
-ILLUMINA 管線由四個核心模組與一個評估腳本組成：
+Traditional vectorization often struggles with complex semantic blocks due to the limitations of heuristic-based compiler analysis. ILLUMINA addresses this by employing a multi-stage approach:
+1. **Semantic Lifting**: Utilizing LLMs to extract high-level tensor operations from scalar C code.
+2. **Intermediate Representation**: Representing kernels in RVV-DSL, a stateless domain-specific language designed to prevent LLM hallucinations and ensure deterministic lowering.
+3. **MLIR Transformation**: Applying type inference and hardware-specific lowering via the MLIR framework.
+4. **Host Integration**: Automatically refactoring the original C source to invoke the generated vector kernels through a defined ABI contract.
 
-1. **模組一：語意提昇 (AnalysisModule)**
-   - 使用 LLM 將純量 C 語言轉換為符合「RVV-DSL 語言規範白皮書」的無狀態張量運算 (Stateless Tensor Operations)。
-2. **模組二：DSL 解析與 IR 生成 (IRTranslationModule)**
-   - 將 RVV-DSL 解析為 AST，聯動生成 Tensor MLIR，並精準推導出符合 MLIR MemRef 規範的 C 語言 ABI 契約 (ABI Contract)。
-3. **模組三：後端降級與機器碼生成 (RVVCompilerBackend)**
-   - 呼叫系統 LLVM/MLIR 工具鏈，將 Tensor MLIR 降級為 LLVM Dialect，最後編譯成 RISC-V Native 的組合語言 (`.s`) 與目標檔 (`.o`)。
-4. **模組四：宿主程式碼重構 (RefactorModule)**
-   - 根據自動生成的 ABI 契約，透過 LLM 動態重構原始 C 程式碼，完成記憶體扁平化與 `extern` 核心函式的精準呼叫。
-5. **效能評估 (Evaluation Script)**
-   - 提供 `run_eval.sh` 腳本，透過 Spike 模擬器進行 L1 Data Cache Miss Rate 等硬體效能數據分析。
+## System Architecture
 
----
+The ILLUMINA pipeline is composed of four primary modules:
 
-## 環境與工具依賴
+| Stage | Module | Functionality | Artifacts |
+| :--- | :--- | :--- | :--- |
+| 1 | **AnalysisModule** | Extracts semantics from scalar C to produce RVV-DSL. | \`.dsl\` |
+| 2 | **IRTranslationModule** | Parses DSL into Tensor MLIR and generates the ABI contract. | \`.mlir\`, \`_abi.txt\` |
+| 3 | **RVVCompilerBackend** | Lowers MLIR to LLVM Dialect and compiles to native machine code. | \`.s\`, \`.o\` |
+| 4 | **RefactorModule** | Re-injects optimized kernels into the original host C code. | \`_rvv.c\` |
 
-要完整運行 ILLUMINA 管線，您的系統需要安裝以下三大類別的工具與套件：
+## Installation and Setup
 
-### 1. Python 依賴套件
-請確保使用 Python 3.8+，並安裝以下套件：
-```bash
+### Prerequisites
+- **Python**: version 3.8 or higher.
+- **Toolchain**: LLVM/MLIR with RISC-V support, \`riscv64-linux-gnu-gcc\`.
+- **Simulator**: Spike RISC-V ISA Simulator.
+- **Proxy Kernel**: RISC-V Proxy Kernel (pk).
+
+### Python Dependencies
+Install the required packages using pip:
+\`\`\`bash
 pip install numpy python-dotenv anthropic google-genai openai
-```
-- `openai` 用於支援外部模型與本地端 vLLM 的 API 呼叫。
-- 需要安裝 MLIR 的 Python Bindings（通常隨 LLVM/MLIR 源碼編譯或透過特定發行版安裝）。 
+\`\`\`
 
-### 2. LLVM / MLIR 工具鏈
-編譯器後端依賴以下命令列工具，請確保它們位於系統的 `$PATH` 中：
-- `mlir-opt` (用於 MLIR Dialect 的 Pass 降級)
-- `mlir-translate` (用於將 LLVM MLIR 轉換為 LLVM IR)
-- `llc` (LLVM 靜態編譯器，支援 `-mtriple=riscv64` 與 `-mattr=+v,+m,+f,+d` 擴充)
-
-### 3. RISC-V 交叉編譯與模擬環境
-用於執行 `run_eval.sh` 效能評估工具：
-- **GCC Cross-Compiler**: `riscv64-linux-gnu-gcc`
-- **RISC-V Simulator**: `spike` (支援 ISA `rv64gcv` 模擬)
-- **Proxy Kernel**: `pk` (預設路徑配置於 `/usr/local/riscv64-linux-gnu/riscv64-linux-gnu/bin/pk`)
-
----
-
-## 環境變數設定
-
-本專案支援多種 LLM Provider (Claude, Gemini, Grok, vLLM)。請在專案根目錄建立 `.env` 檔案並填寫以下資訊：
-
-```ini
-# 目標 LLM 供應商 (可選: claude, gemini, grok, vllm)
+### Environment Configuration
+Create a \`.env\` file in the project root with the following variables:
+\`\`\`ini
 TARGET_PROVIDER=claude
+ANTHROPIC_API_KEY=your_api_key_here
+# Supported providers: claude, gemini, grok, vllm
+\`\`\`
 
-# 模型名稱設定
-CLAUDE_MODEL_NAME=claude-3-5-sonnet-20241022
-GEMINI_MODEL_NAME=gemini-2.5-pro
-GROK_MODEL_NAME=grok-2-latest
-VLLM_MODEL_NAME=your-local-model-name
+## Usage
 
-# API Keys
-ANTHROPIC_API_KEY=your_anthropic_key_here
-GEMINI_API_KEY=your_gemini_key_here
-XAI_API_KEY=your_grok_key_here
+### Compilation Pipeline
+To optimize a C source file through the full ILLUMINA pipeline:
+\`\`\`bash
+python main.py path/to/input.c -o ./build
+\`\`\`
+All intermediate artifacts and the final refactored source code will be stored in the designated subdirectory within \`build/\`.
 
-# 本地端 vLLM 設定
-VLLM_BASE_URL=http://localhost:8000/v1
+### Performance Evaluation
+Analyze the L1 Data Cache performance of the generated kernels using the Spike simulator:
+\`\`\`bash
+./run_eval.sh <experiment_name>
+\`\`\`
+Evaluation reports are generated at \`Test/self/<experiment_name>_<timestamp>/summary.txt\`.
 
-# 系統提示詞路徑
-SYSTEM_PROMPT_PATH=doc/rvv_dsl.md
-```
+## Project Structure
 
----
+- \`main.py\`: Main entry point for the compilation pipeline.
+- \`dsl_parser.py\`: Parser for RVV-DSL and generator for Tensor MLIR.
+- \`analysis_module.py\`: LLM-driven semantic lifting logic.
+- \`backend_module.py\`: LLVM/MLIR-based compiler backend.
+- \`refactor_module.py\`: Host code refactoring and kernel injection engine.
+- \`doc/rvv_dsl.md\`: Technical specification for the RVV-DSL language.
+- \`run_eval.sh\`: Automation script for performance analysis and Spike simulation.
 
-## 📂 目錄結構
-
-結構：
-
-```text
-ILLUMINA/
-├── main.py                 # 主程式入口
-├── analysis_module.py      # Module 1: 語意萃取
-├── dsl_parser.py           # Module 2: AST 解析與 MLIR 生成
-├── backend_module.py       # Module 3: LLVM/MLIR 後端編譯
-├── refactor_module.py      # Module 4: 宿主程式碼重構
-├── llm_client.py           # 統一的 LLM API 客戶端
-├── run_eval.sh             # Spike 效能評估腳本
-├── doc/
-│   └── rvv_dsl.md          # RVV-DSL 語言規範白皮書
-├── build/                  # 編譯產出目錄
-│   └── {lab_name}/         # 每個實驗的資料夾 (包含 .dsl, .mlir, .s, .c 等)
-└── Test/
-    └── self/               # 測試用原始碼與 Spike 模擬評估報告
-```
-
----
-
-## 執行指南
-
-### 1. 執行完整編譯管線
-將您的 C 語言原始碼丟入管線：
-```bash
-python main.py Test/self/lab1_baseline.c -o ./build
-```
-執行完成後，所有的中介產物（包含 DSL、MLIR、組合語言、以及重構後的 C 程式碼）都會整齊地存放在 `./build/lab1_baseline/` 目錄下。
-
-### 2. 執行 Spike 效能評估
-管線執行完畢後，使用評估腳本比對 Baseline 與 ILLUMINA 加速版本的效能差異（如 Cache Miss Rate）：
-```bash
-./run_eval.sh lab1_baseline
-```
-測試結果與詳細報表將會歸檔於 `Test/self/{lab_name}_{timestamp}/summary.txt` 中。
+## License
+This project is licensed under the MIT License.

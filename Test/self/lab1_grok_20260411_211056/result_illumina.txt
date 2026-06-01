@@ -1,9 +1,0 @@
-計算完成（如果沒當掉的話）
-D$ Bytes Read:            3002282428
-D$ Bytes Written:         1007229279
-D$ Read Accesses:         375308006
-D$ Write Accesses:        125907065
-D$ Read Misses:           139955992
-D$ Write Misses:          108032
-D$ Writebacks:            636875
-D$ Miss Rate:             27.945%

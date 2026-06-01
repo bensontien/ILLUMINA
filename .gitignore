@@ -14,3 +14,4 @@ build/
 # 模擬器
 riscv-isa-sim/
 riscv-pk/
+Test/
